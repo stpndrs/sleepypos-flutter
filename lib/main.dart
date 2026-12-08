@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
+import 'package:sleepypos/app/wrapper.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
 import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
 
@@ -20,7 +21,8 @@ class MyApp extends StatelessWidget {
       routes: {
         '/login': (context) =>
             const LoginScreen(), // Add const to screen widgets
-        '/dashboard': (context) => const DashboardScreen(),
+        '/dashboard': (context) =>
+            const Wrapper(content: DashboardScreen(), pageTitle: "Dashboard"),
       },
     );
   }
