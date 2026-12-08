@@ -85,83 +85,85 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 150),
-          child: Center(
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    RichText(
-                      text: TextSpan(
-                        text: 'Sleepy',
-                        style: TextStyle(
-                          fontFamily: 'Sora',
-                          fontSize: 35,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.blackColor,
-                        ),
-                        children: [
-                          const TextSpan(
-                            text: 'POS',
-                            style: TextStyle(
-                              fontFamily: 'Sora',
-                              fontSize: 35,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Image.asset('assets/images/logo.png', height: 50),
-                  ],
-                ),
-                Form(
-                  key: _formKey,
-                  child: Column(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 150),
+            child: Center(
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(height: 15),
-                      Text(
-                        'Akses Pengguna',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w400,
-                          color: AppTheme.blackColor,
+                      RichText(
+                        text: TextSpan(
+                          text: 'Sleepy',
+                          style: TextStyle(
+                            fontFamily: 'Sora',
+                            fontSize: 35,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.blackColor,
+                          ),
+                          children: [
+                            const TextSpan(
+                              text: 'POS',
+                              style: TextStyle(
+                                fontFamily: 'Sora',
+                                fontSize: 35,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      CustomTextField(
-                        controller: _usernameController,
-                        label: "Username",
-                        isRequired: false,
-                        hintText: "Username",
-                        onChanged: (_) => _clearErrors("username"),
-                        validator: (_) => _getError("username"),
-                      ),
-                      const SizedBox(height: 30),
-                      CustomTextField(
-                        controller: _passwordController,
-                        label: "Password",
-                        isRequired: false,
-                        hintText: "Password",
-                        onChanged: (_) => _clearErrors("password"),
-                        validator: (_) => _getError("password"),
-                      ),
-                      const SizedBox(height: 40),
-                      CustomFilledButton(
-                        label: "Masuk",
-                        onPressed: () {
-                          _submit();
-                        },
-                      ),
+                      SizedBox(width: 10),
+                      Image.asset('assets/images/logo.png', height: 50),
                     ],
                   ),
-                ),
-              ],
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 15),
+                        Text(
+                          'Akses Pengguna',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w400,
+                            color: AppTheme.blackColor,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        CustomTextField(
+                          controller: _usernameController,
+                          label: "Username",
+                          isRequired: false,
+                          hintText: "Username",
+                          onChanged: (_) => _clearErrors("username"),
+                          validator: (_) => _getError("username"),
+                        ),
+                        const SizedBox(height: 30),
+                        CustomTextField(
+                          controller: _passwordController,
+                          label: "Password",
+                          isRequired: false,
+                          hintText: "Password",
+                          onChanged: (_) => _clearErrors("password"),
+                          validator: (_) => _getError("password"),
+                        ),
+                        const SizedBox(height: 40),
+                        CustomFilledButton(
+                          label: "Masuk",
+                          onPressed: () {
+                            _submit();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
