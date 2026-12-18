@@ -142,6 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           hintText: "Username",
                           onChanged: (_) => _clearErrors("username"),
                           validator: (_) => _getError("username"),
+                          keyboardType: TextInputType.text,
                         ),
                         const SizedBox(height: 30),
                         CustomTextField(
@@ -151,6 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           hintText: "Password",
                           onChanged: (_) => _clearErrors("password"),
                           validator: (_) => _getError("password"),
+                          keyboardType: TextInputType.visiblePassword,
                         ),
                         const SizedBox(height: 40),
                         CustomFilledButton(
