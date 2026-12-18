@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:sleepypos/app/form_wrapper.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/app/wrapper.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
 import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
+import 'package:sleepypos/screens/product/form_product_screen.dart';
+import 'package:sleepypos/screens/product/view_product_screen.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() {
+Future<void> main() async {
+  await dotenv.load();
   runApp(const MyApp());
 }
 
@@ -23,6 +28,22 @@ class MyApp extends StatelessWidget {
             const LoginScreen(), // Add const to screen widgets
         '/dashboard': (context) =>
             const Wrapper(content: DashboardScreen(), pageTitle: "Dashboard"),
+        '/products': (context) => const Wrapper(
+          content: ViewProductScreen(),
+          pageTitle: "Daftar Produk",
+        ),
+        '/products/create': (context) => const FormWrapper(
+          content: FormProductScreen(),
+          pageTitle: "Tambah Produk",
+        ),
+        '/products/edit': (context) {
+          final id = ModalRoute.of(context)?.settings.arguments as String?;
+
+          return FormWrapper(
+            content: FormProductScreen(id: id),
+            pageTitle: "Edit Produk",
+          );
+        },
       },
     );
   }
