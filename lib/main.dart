@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sleepypos/app/form_wrapper.dart';
+import 'package:sleepypos/app/single_wrapper.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/app/wrapper.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
@@ -7,8 +7,13 @@ import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
 import 'package:sleepypos/screens/product/form_product_screen.dart';
 import 'package:sleepypos/screens/product/view_product_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:sleepypos/screens/sale/detail_sale_screen.dart';
+import 'package:sleepypos/screens/sale/view_sale_screen.dart';
+import 'package:intl/date_symbol_data_local.dart'; // pastikan import ini
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('id_ID', null);
   await dotenv.load();
   runApp(const MyApp());
 }
@@ -32,18 +37,46 @@ class MyApp extends StatelessWidget {
           content: ViewProductScreen(),
           pageTitle: "Daftar Produk",
         ),
-        '/products/create': (context) => const FormWrapper(
+        '/products/create': (context) => const SingleWrapper(
           content: FormProductScreen(),
           pageTitle: "Tambah Produk",
         ),
         '/products/edit': (context) {
           final id = ModalRoute.of(context)?.settings.arguments as String?;
 
-          return FormWrapper(
+          return SingleWrapper(
             content: FormProductScreen(id: id),
             pageTitle: "Edit Produk",
           );
         },
+        '/sales': (context) => const Wrapper(
+          content: ViewSaleScreen(),
+          pageTitle: "Daftar Penjualan",
+        ),
+        '/sales/detail': (context) {
+          final id = ModalRoute.of(context)?.settings.arguments as String?;
+
+          return SingleWrapper(
+            content: DetailSaleScreen(id: id),
+            pageTitle: "Detail Transaksi",
+          );
+        },
+        '/sales/edit': (context) {
+          final id = ModalRoute.of(context)?.settings.arguments as String?;
+
+          return SingleWrapper(
+            content: FormProductScreen(id: id),
+            pageTitle: "Edit Transaksi",
+          );
+        },
+        '/sales/create': (context) => const SingleWrapper(
+          content: ViewSaleScreen(),
+          pageTitle: "Tambah Transaksi",
+        ),
+        '/sales/overview': (context) => const SingleWrapper(
+          content: ViewSaleScreen(),
+          pageTitle: "Ringkasan & Pembayaran",
+        ),
       },
     );
   }

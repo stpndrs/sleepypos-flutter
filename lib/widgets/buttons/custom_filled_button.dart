@@ -3,9 +3,12 @@ import 'package:sleepypos/app/theme.dart';
 
 enum ButtonType { filled, bordered }
 
-class CustomFilledButton extends StatefulWidget {
+enum ButtonColor { primary, danger, success, info }
+
+class CustomFilledButton extends StatelessWidget {
   final String label;
   final ButtonType type;
+  final ButtonColor color;
   final String? btnWidth;
   final VoidCallback? onPressed;
 
@@ -13,36 +16,47 @@ class CustomFilledButton extends StatefulWidget {
     super.key,
     required this.label,
     this.type = ButtonType.filled,
+    this.color = ButtonColor.primary,
     this.btnWidth,
     required this.onPressed,
   });
 
-  @override
-  State<CustomFilledButton> createState() => _CustomButtonState();
-}
+  Color _getColor() {
+    switch (color) {
+      case ButtonColor.danger:
+        return AppTheme.dangerColor;
+      case ButtonColor.success:
+        return AppTheme.successColor;
+      case ButtonColor.info:
+        return AppTheme.infoColor;
+      case ButtonColor.primary:
+        return AppTheme.primaryColor;
+    }
+  }
 
-class _CustomButtonState extends State<CustomFilledButton> {
   @override
   Widget build(BuildContext context) {
-    final bool isFullWidth = widget.btnWidth == 'full';
-    final bool isFilled = widget.type == ButtonType.filled;
+    final bool isFullWidth = btnWidth == 'full';
+    final bool isFilled = type == ButtonType.filled;
+    final Color activeColor = _getColor();
+
     return FilledButton(
-      onPressed: widget.onPressed,
+      onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: isFilled ? AppTheme.primaryColor : Colors.white,
-        foregroundColor: isFilled ? Colors.white : AppTheme.primaryColor,
+        backgroundColor: isFilled ? activeColor : Colors.white,
+        foregroundColor: isFilled ? Colors.white : activeColor,
         side: isFilled
             ? BorderSide.none
-            : BorderSide(color: AppTheme.primaryColor, width: 1),
+            : BorderSide(color: activeColor, width: 1),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         minimumSize: Size(isFullWidth ? double.infinity : 0, 45),
       ),
       child: Text(
-        widget.label,
+        label,
         style: const TextStyle(
           fontSize: 14,
-          fontFamily: 'Inter',
-          fontWeight: FontWeight.w400,
+          fontFamily: 'Poppins',
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
