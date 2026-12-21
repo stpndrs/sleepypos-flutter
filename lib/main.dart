@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:sleepypos/app/form_wrapper.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/app/wrapper.dart';
+import 'package:sleepypos/models/purchase_model.dart';
 import 'package:sleepypos/models/user_model.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
 import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
 import 'package:sleepypos/screens/product/form_product_screen.dart';
 import 'package:sleepypos/screens/product/view_product_screen.dart';
+import 'package:sleepypos/screens/purchase/detail_purchase_screen.dart';
+import 'package:sleepypos/screens/purchase/form_purchase_screen.dart';
+import 'package:sleepypos/screens/purchase/report_purchase_screen.dart';
+import 'package:sleepypos/screens/purchase/view_purchase_screen.dart';
 import 'package:sleepypos/screens/user/form_user_screen.dart';
 import 'package:sleepypos/screens/user/view_user_screen.dart';
+import 'package:sleepypos/widgets/empty_data_card.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future<void> main() async {
@@ -47,6 +53,31 @@ class MyApp extends StatelessWidget {
             pageTitle: "Edit Pengguna",
           );
         },
+        '/purchases': (context) => const Wrapper(
+          content: ViewPurchaseScreen(),
+          pageTitle: "Daftar Pembelian",
+        ),
+        '/purchases/create': (context) => const FormPurchaseScreen(),
+        '/purchases/edit': (context) {
+          final purchase =
+              ModalRoute.of(context)?.settings.arguments as PurchaseModel?;
+
+          return FormPurchaseScreen(purchase: purchase);
+        },
+        '/purchases/detail': (context) {
+          final purchase =
+              ModalRoute.of(context)?.settings.arguments as PurchaseModel?;
+
+          return purchase == null
+              ? const Scaffold(
+                  body: EmptyDataCard(message: 'Data pembelian tidak tersedia'),
+                )
+              : DetailPurchaseScreen(purchase: purchase);
+        },
+        '/report': (context) => const Wrapper(
+          content: ReportPurchaseScreen(),
+          pageTitle: "Laporan Pembelian",
+        ),
         '/products': (context) => const Wrapper(
           content: ViewProductScreen(),
           pageTitle: "Daftar Produk",

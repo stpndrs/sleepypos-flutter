@@ -10,6 +10,7 @@ class CustomTextField extends StatelessWidget {
   final String? hintText;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
+  final VoidCallback? onTap;
   final int? minLines;
   final int? maxLines;
   final TextInputType keyboardType;
@@ -23,6 +24,7 @@ class CustomTextField extends StatelessWidget {
     this.obscureText = false,
     this.hintText,
     this.onChanged,
+    this.onTap,
     this.validator,
     this.minLines,
     this.maxLines,
@@ -72,6 +74,7 @@ class CustomTextField extends StatelessWidget {
               decoration: InputDecoration(hintText: hintText),
               validator: validator,
               onChanged: onChanged,
+              onTap: onTap,
               minLines: obscureText ? 1 : minLines,
               maxLines: obscureText ? 1 : maxLines,
               keyboardType: keyboardType,
