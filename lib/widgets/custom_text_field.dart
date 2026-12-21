@@ -6,6 +6,7 @@ class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
   final bool isRequired;
   final bool isReadonly;
+  final bool obscureText;
   final String? hintText;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
@@ -19,12 +20,13 @@ class CustomTextField extends StatelessWidget {
     required this.label,
     this.isRequired = false,
     this.isReadonly = false,
+    this.obscureText = false,
     this.hintText,
     this.onChanged,
     this.validator,
     this.minLines,
     this.maxLines,
-    required this.keyboardType
+    required this.keyboardType,
   });
 
   @override
@@ -70,10 +72,11 @@ class CustomTextField extends StatelessWidget {
               decoration: InputDecoration(hintText: hintText),
               validator: validator,
               onChanged: onChanged,
-              minLines: minLines,
-              maxLines: maxLines,
+              minLines: obscureText ? 1 : minLines,
+              maxLines: obscureText ? 1 : maxLines,
               keyboardType: keyboardType,
               readOnly: isReadonly,
+              obscureText: obscureText,
             ),
           ],
         );

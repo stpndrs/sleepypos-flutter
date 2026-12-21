@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:sleepypos/app/form_wrapper.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/app/wrapper.dart';
+import 'package:sleepypos/models/user_model.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
 import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
 import 'package:sleepypos/screens/product/form_product_screen.dart';
 import 'package:sleepypos/screens/product/view_product_screen.dart';
+import 'package:sleepypos/screens/user/form_user_screen.dart';
+import 'package:sleepypos/screens/user/view_user_screen.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 Future<void> main() async {
@@ -28,6 +31,22 @@ class MyApp extends StatelessWidget {
             const LoginScreen(), // Add const to screen widgets
         '/dashboard': (context) =>
             const Wrapper(content: DashboardScreen(), pageTitle: "Dashboard"),
+        '/users': (context) => const Wrapper(
+          content: ViewUserScreen(),
+          pageTitle: "Daftar Pengguna",
+        ),
+        '/users/create': (context) => const FormWrapper(
+          content: FormUserScreen(),
+          pageTitle: "Tambah Pengguna",
+        ),
+        '/users/edit': (context) {
+          final user = ModalRoute.of(context)?.settings.arguments as UserModel?;
+
+          return FormWrapper(
+            content: FormUserScreen(user: user),
+            pageTitle: "Edit Pengguna",
+          );
+        },
         '/products': (context) => const Wrapper(
           content: ViewProductScreen(),
           pageTitle: "Daftar Produk",
