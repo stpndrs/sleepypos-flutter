@@ -30,6 +30,11 @@ class DetailPurchaseScreen extends StatelessWidget {
     return '${d.day} ${_months[d.month - 1]} ${d.year}';
   }
 
+  String _capitalize(String text) {
+    if (text.isEmpty) return text;
+    return text[0].toUpperCase() + text.substring(1);
+  }
+
   Widget _infoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -222,7 +227,7 @@ class DetailPurchaseScreen extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                CurrencyFormat.convertToIdr(item.price),
+                                CurrencyFormat.convertToIdr(item.subtotal),
                                 style: TextStyle(
                                   fontFamily: 'Onest',
                                   fontSize: 15,
@@ -234,7 +239,7 @@ class DetailPurchaseScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${item.quantity} ${item.unit} × ${CurrencyFormat.convertToIdr(item.price)}',
+                            '${item.quantity} ${_capitalize(item.unit)} × ${CurrencyFormat.convertToIdr(item.price)}',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 13,
@@ -275,26 +280,27 @@ class DetailPurchaseScreen extends StatelessWidget {
                     purchase.notes.isEmpty ? '-' : purchase.notes,
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'Bukti pembayaran',
-                    style: TextStyle(
-                      fontFamily: 'Onest',
-                      fontSize: 14,
-                      color: AppTheme.placeholderColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: CustomFilledButton(
-                      label: 'Lihat bukti',
-                      type: ButtonType.bordered,
-                      onPressed: () => _showImage(
-                        context,
-                        purchase.paymentProof,
-                        purchase.code,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Bukti pembayaran',
+                        style: TextStyle(
+                          fontFamily: 'Onest',
+                          fontSize: 14,
+                          color: AppTheme.placeholderColor,
+                        ),
                       ),
-                    ),
+                      CustomFilledButton(
+                        label: 'Lihat bukti',
+                        type: ButtonType.bordered,
+                        onPressed: () => _showImage(
+                          context,
+                          purchase.paymentProof,
+                          purchase.code,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

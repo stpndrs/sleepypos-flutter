@@ -33,14 +33,20 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
     PurchaseModel(
       id: '1',
       code: 'E0001',
-      buyerName: 'Bambang Pamungkas',
-      date: DateTime(2026, 5, 13),
-      notes: 'Ga ada catatan',
+      buyerName: 'Budiman',
+      date: DateTime(2026, 9, 10),
+      notes: 'Ini contoh catatan',
       status: 'draft',
       items: [
         PurchaseItemModel(
           description: 'Tepung',
-          price: 1000000,
+          price: 25000,
+          quantity: 1,
+          unit: 'kg',
+        ),
+        PurchaseItemModel(
+          description: 'Gula',
+          price: 25000,
           quantity: 1,
           unit: 'kg',
         ),
@@ -49,14 +55,21 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
     PurchaseModel(
       id: '2',
       code: 'E0002',
-      buyerName: 'Bambang Pamungkas',
-      date: DateTime(2026, 5, 13),
-      notes: 'Ga ada catatan',
+      buyerName: 'Budiman',
+      date: DateTime(2026, 9, 10),
+      notes: 'Yang ini enak fiks',
       status: 'selesai',
+      paymentMethod: 'Transfer',
       items: [
         PurchaseItemModel(
+          description: 'Tepung',
+          price: 25000,
+          quantity: 1,
+          unit: 'kg',
+        ),
+        PurchaseItemModel(
           description: 'Gula',
-          price: 1000000,
+          price: 25000,
           quantity: 1,
           unit: 'kg',
         ),
