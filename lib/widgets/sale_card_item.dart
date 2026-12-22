@@ -172,13 +172,32 @@ class ProductCardItemState extends State<SaleCardItem> {
               }).toList(),
             ),
             const SizedBox(height: 20.0),
-            const Divider(
-              thickness: 1,
-              // indent: 20,
-              // endIndent: 0,
-              color: Color(0xFFE8E4E0),
+            const Divider(thickness: 1, color: Color(0xFFE8E4E0)),
+            const SizedBox(height: 20.0),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Total harga",
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.placeholderColor,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                Text(
+                  CurrencyFormat.convertToIdr(widget.price),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.blackColor,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4.0),
+            const SizedBox(height: 20.0),
             SizedBox(
               width: double.infinity,
               child: Column(
