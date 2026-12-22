@@ -3,6 +3,7 @@ import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/controllers/sale_controller.dart';
 import 'package:sleepypos/dto/response_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 import 'package:sleepypos/widgets/custom_category_filters.dart';
 import 'package:sleepypos/widgets/custom_date_picker.dart';
 import 'package:sleepypos/widgets/custom_text_field.dart';
@@ -175,6 +176,19 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
                     }
                   },
                   selectedValue: _selectedStatusFilter,
+                ),
+                CustomFilledButton(
+                  label: "Tambah transaksi",
+                  btnWidth: "full",
+                  onPressed: () async {
+                    final result = await Navigator.pushNamed(
+                      context,
+                      '/sales/create',
+                    );
+                    if (result == true) {
+                      _getData();
+                    }
+                  },
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
