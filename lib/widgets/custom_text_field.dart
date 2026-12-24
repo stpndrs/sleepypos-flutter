@@ -13,6 +13,7 @@ class CustomTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final int? minLines;
   final int? maxLines;
+  final Widget? suffixIcon;
   final TextInputType keyboardType;
 
   const CustomTextField({
@@ -28,6 +29,7 @@ class CustomTextField extends StatelessWidget {
     this.validator,
     this.minLines,
     this.maxLines,
+    this.suffixIcon,
     required this.keyboardType,
   });
 
@@ -71,7 +73,10 @@ class CustomTextField extends StatelessWidget {
               style: TextStyle(color: AppTheme.blackColor),
               cursorColor: AppTheme.blackColor,
               cursorWidth: 1,
-              decoration: InputDecoration(hintText: hintText),
+              decoration: InputDecoration(
+                hintText: hintText,
+                suffixIcon: suffixIcon,
+              ),
               validator: validator,
               onChanged: onChanged,
               onTap: onTap,

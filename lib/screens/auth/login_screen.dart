@@ -19,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   bool _isSubmitting = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -156,6 +157,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           label: "Password",
                           isRequired: false,
                           hintText: "Password",
+                          obscureText: _obscurePassword,
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                            ),
+                            tooltip: _obscurePassword
+                                ? "Tampilkan password"
+                                : "Sembunyikan password",
+                          ),
                           onChanged: (_) => _clearErrors("password"),
                           validator: (_) => _getError("password"),
                           keyboardType: TextInputType.visiblePassword,
