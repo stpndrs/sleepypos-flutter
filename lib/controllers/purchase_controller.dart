@@ -140,6 +140,48 @@ class PurchaseController {
     }
   }
 
+  // Upload endpoints return raw { message, data: { filename, path } } instead of ResponseDto.
+  @visibleForTesting
+  static ResponseDto parseUploadResponse(
+    http.Response response,
+    String fallbackMessage,
+  ) {
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      return ResponseDto(success: false, message: fallbackMessage);
+    }
+
+    final rawMessage = decoded['message'];
+    final message = rawMessage is List
+        ? rawMessage.join(', ')
+        : rawMessage?.toString() ?? '';
+    final rawData = decoded['data'];
+
+    final success = decoded['success'] == true ||
+        (decoded['success'] == null &&
+            response.statusCode >= 200 &&
+            response.statusCode < 300 &&
+            rawData is Map<String, dynamic> &&
+            rawData['path'] != null);
+
+    if (!success) {
+      return ResponseDto(
+        success: false,
+        message: message.isNotEmpty ? message : fallbackMessage,
+      );
+    }
+
+    final items = rawData is Map<String, dynamic> && rawData.containsKey('items')
+        ? rawData['items']
+        : rawData;
+
+    return ResponseDto(
+      success: true,
+      message: message.isNotEmpty ? message : fallbackMessage,
+      data: items is Map<String, dynamic> ? {'items': items} : null,
+    );
+  }
+
   static Future<ResponseDto> uploadProductImage({required XFile imageFile}) async {
     try {
       final request = http.MultipartRequest(
@@ -158,7 +200,7 @@ class PurchaseController {
       );
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
-      return ResponseDto.fromJson(jsonDecode(response.body));
+      return parseUploadResponse(response, 'Gagal mengunggah gambar produk.');
     } catch (e, st) {
       debugPrint('ERROR uploadProductImage: $e');
       debugPrint('StackTrace: $st');
@@ -198,7 +240,7 @@ class PurchaseController {
       );
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
-      return ResponseDto.fromJson(jsonDecode(response.body));
+      return parseUploadResponse(response, 'Gagal mengunggah bukti pembayaran.');
     } catch (e, st) {
       debugPrint('ERROR uploadPaymentProof: $e');
       debugPrint('StackTrace: $st');
