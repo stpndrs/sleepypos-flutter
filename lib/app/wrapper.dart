@@ -89,6 +89,7 @@ class _WrapperState extends State<Wrapper> {
           Column(
             children: [
               AppBar(
+                scrolledUnderElevation: 0,
                 leadingWidth: 64,
                 leading: InkWell(
                   borderRadius: BorderRadius.circular(50),
@@ -104,7 +105,7 @@ class _WrapperState extends State<Wrapper> {
                 title: Text(
                   widget.pageTitle,
                   style: TextStyle(
-                    fontFamily: 'Plus Jakarta Sans',
+                    fontFamily: 'PlusJakartaSans',
                     fontSize: 20,
                     color: AppTheme.blackColor,
                     fontWeight: FontWeight.w700,
