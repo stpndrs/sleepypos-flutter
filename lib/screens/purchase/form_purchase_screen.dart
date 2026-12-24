@@ -50,6 +50,9 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
   bool _isLoading = false;
   PurchaseModel? _purchase;
   String _code = '';
+  XFile? _proofImage;
+  String? _existingProof;
+  String? _uploadedProofPath;
 
   final List<Map<String, String>> _unitOptions = const [
     {'value': 'kg', 'label': 'Kg'},
@@ -72,6 +75,7 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
       _selectedDate = p.date;
       _dateController.text = _formatDate(p.date);
       _notesController.text = p.notes;
+      _existingProof = p.paymentProof;
       _loadPurchase();
     } else {
       _selectedDate = DateTime.now();
@@ -121,6 +125,7 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
     _selectedDate = loaded.date;
     _dateController.text = _formatDate(loaded.date);
     _notesController.text = loaded.notes;
+    _existingProof = loaded.paymentProof;
     for (final item in _items) {
       item.dispose();
     }
@@ -301,13 +306,28 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
         );
       }
 
+      String? proofPath = _uploadedProofPath ?? _existingProof;
+      if (_proofImage != null) {
+        final upload = await PurchaseController.uploadPaymentProof(
+          imageFile: _proofImage!,
+        );
+        if (!upload.success) {
+          throw Exception(upload.message);
+        }
+        final data = upload.data?['items'];
+        if (data is Map<String, dynamic>) {
+          proofPath = data['path']?.toString();
+          _uploadedProofPath = proofPath;
+        }
+      }
+
       final payload = PurchaseModel(
         id: _purchase?.id ?? widget.purchase?.id ?? '',
         code: _code,
         buyerName: _nameController.text.trim(),
         date: _selectedDate!,
         notes: _notesController.text.trim(),
-        paymentProof: _purchase?.paymentProof ?? widget.purchase?.paymentProof,
+        paymentProof: proofPath,
         totalPayyed: _total,
         items: detailItems,
       );
@@ -432,6 +452,26 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
                         keyboardType: TextInputType.multiline,
                         minLines: 1,
                         maxLines: 5,
+                      ),
+                      const SizedBox(height: 20),
+                      CustomImagePicker(
+                        label: 'Bukti pembayaran',
+                        isRequired: false,
+                        initialImageUrl:
+                            PurchaseController.resolveImageUrl(_existingProof),
+                        onChanged: (file) {
+                          setState(() {
+                            _proofImage = file;
+                            _uploadedProofPath = null;
+                          });
+                        },
+                        onRemove: () {
+                          setState(() {
+                            _proofImage = null;
+                            _existingProof = null;
+                            _uploadedProofPath = null;
+                          });
+                        },
                       ),
                       const SizedBox(height: 28),
                       Row(
