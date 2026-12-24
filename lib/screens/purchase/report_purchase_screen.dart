@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
+import 'package:sleepypos/controllers/purchase_controller.dart';
 import 'package:sleepypos/models/purchase_model.dart';
 import 'package:sleepypos/services/currency_format.dart';
 import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
@@ -20,7 +21,8 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
   final _endDateController = TextEditingController();
   final _searchController = TextEditingController();
   String? _status;
-  bool _isLoading = false;
+  bool _isLoading = true;
+  List<PurchaseModel> _purchases = [];
 
   final _statusOptions = const [
     {'value': '', 'label': 'Semua status'},
@@ -28,54 +30,11 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
     {'value': 'selesai', 'label': 'Selesai'},
   ];
 
-  // shortcut: data mock lokal, ganti dengan PurchaseController saat backend siap
-  final List<PurchaseModel> _purchases = [
-    PurchaseModel(
-      id: '1',
-      code: 'E0001',
-      buyerName: 'Budiman',
-      date: DateTime(2026, 9, 10),
-      notes: 'Ini contoh catatan',
-      status: 'draft',
-      items: [
-        PurchaseItemModel(
-          description: 'Tepung',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-        PurchaseItemModel(
-          description: 'Gula',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-      ],
-    ),
-    PurchaseModel(
-      id: '2',
-      code: 'E0002',
-      buyerName: 'Budiman',
-      date: DateTime(2026, 9, 10),
-      notes: 'Yang ini enak fiks',
-      status: 'selesai',
-      paymentMethod: 'Transfer',
-      items: [
-        PurchaseItemModel(
-          description: 'Tepung',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-        PurchaseItemModel(
-          description: 'Gula',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-      ],
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _getData();
+  }
 
   @override
   void dispose() {
@@ -100,19 +59,57 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
     });
   }
 
+  DateTime? _parseDate(String value) {
+    final parts = value.split('/');
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    return DateTime(year, month, day);
+  }
+
   List<PurchaseModel> get _filtered {
     final q = _searchController.text.trim().toLowerCase();
+    final start = _parseDate(_startDateController.text.trim());
+    final end = _parseDate(_endDateController.text.trim());
     return _purchases.where((p) {
       final matchQuery = q.isEmpty ||
           p.buyerName.toLowerCase().contains(q) ||
           p.notes.toLowerCase().contains(q) ||
-          p.items.any(
-            (i) => i.description.toLowerCase().contains(q),
-          );
+          p.code.toLowerCase().contains(q) ||
+          p.items.any((i) => i.description.toLowerCase().contains(q));
       final matchStatus =
           _status == null || _status!.isEmpty || p.status == _status;
-      return matchQuery && matchStatus;
+      final purchaseDate = DateTime(p.date.year, p.date.month, p.date.day);
+      final matchStart = start == null || !purchaseDate.isBefore(start);
+      final matchEnd = end == null || !purchaseDate.isAfter(end);
+      return matchQuery && matchStatus && matchStart && matchEnd;
     }).toList();
+  }
+
+  Future<void> _getData() async {
+    setState(() => _isLoading = true);
+    final res = await PurchaseController.getPurchases(
+      search: _searchController.text,
+      limit: 100,
+    );
+    if (!mounted) return;
+    if (res.success && res.data != null) {
+      final items = res.data!['items'] ?? [];
+      setState(() {
+        _purchases = (items as List)
+            .map((e) => PurchaseModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        _isLoading = false;
+      });
+    } else {
+      setState(() {
+        _purchases = [];
+        _isLoading = false;
+      });
+      CustomSnackbar.danger(context, res.message);
+    }
   }
 
   void _export(String format) {
@@ -126,12 +123,7 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
     return Scrollbar(
       thickness: 2,
       child: RefreshIndicator(
-        onRefresh: () async {
-          setState(() => _isLoading = true);
-          await Future<void>.delayed(const Duration(milliseconds: 300));
-          if (!mounted) return;
-          setState(() => _isLoading = false);
-        },
+        onRefresh: _getData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
@@ -170,7 +162,7 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
                   label: 'Cari pembelian',
                   hintText: 'Keterangan atau nama pembeli',
                   keyboardType: TextInputType.text,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _getData(),
                 ),
                 CustomDropdownMenuItem(
                   items: _statusOptions,

@@ -59,15 +59,37 @@ class MyApp extends StatelessWidget {
         ),
         '/purchases/create': (context) => const FormPurchaseScreen(),
         '/purchases/edit': (context) {
-          final purchase =
-              ModalRoute.of(context)?.settings.arguments as PurchaseModel?;
-
+          final args = ModalRoute.of(context)?.settings.arguments;
+          PurchaseModel? purchase;
+          if (args is PurchaseModel) {
+            purchase = args;
+          } else if (args is String) {
+            purchase = PurchaseModel(
+              id: args,
+              code: '',
+              buyerName: '',
+              date: DateTime.now(),
+              notes: '',
+              items: const [],
+            );
+          }
           return FormPurchaseScreen(purchase: purchase);
         },
         '/purchases/detail': (context) {
-          final purchase =
-              ModalRoute.of(context)?.settings.arguments as PurchaseModel?;
-
+          final args = ModalRoute.of(context)?.settings.arguments;
+          PurchaseModel? purchase;
+          if (args is PurchaseModel) {
+            purchase = args;
+          } else if (args is String) {
+            purchase = PurchaseModel(
+              id: args,
+              code: '',
+              buyerName: '',
+              date: DateTime.now(),
+              notes: '',
+              items: const [],
+            );
+          }
           return purchase == null
               ? const Scaffold(
                   body: EmptyDataCard(message: 'Data pembelian tidak tersedia'),

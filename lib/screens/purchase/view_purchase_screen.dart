@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
+import 'package:sleepypos/controllers/purchase_controller.dart';
 import 'package:sleepypos/models/purchase_model.dart';
 import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
+import 'package:sleepypos/widgets/custom_snackbar.dart';
 import 'package:sleepypos/widgets/custom_text_field.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
 import 'package:sleepypos/widgets/purchase_card_item.dart';
@@ -16,56 +18,15 @@ class ViewPurchaseScreen extends StatefulWidget {
 class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
   final _searchController = TextEditingController();
   String _statusFilter = 'semua';
-  bool _isLoading = false;
+  bool _isLoading = true;
+  String _emptyMessage = 'Data pembelian tidak tersedia';
+  List<PurchaseModel> _purchases = [];
 
-  // shortcut: data mock lokal, ganti dengan PurchaseController saat backend siap
-  final List<PurchaseModel> _purchases = [
-    PurchaseModel(
-      id: '1',
-      code: 'E0001',
-      buyerName: 'Budiman',
-      date: DateTime(2026, 9, 10),
-      notes: 'Ini contoh catatan',
-      status: 'draft',
-      items: [
-        PurchaseItemModel(
-          description: 'Tepung',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-        PurchaseItemModel(
-          description: 'Gula',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-      ],
-    ),
-    PurchaseModel(
-      id: '2',
-      code: 'E0002',
-      buyerName: 'Budiman',
-      date: DateTime(2026, 9, 10),
-      notes: 'Yang ini enak fiks',
-      status: 'selesai',
-      paymentMethod: 'Transfer',
-      items: [
-        PurchaseItemModel(
-          description: 'Tepung',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-        PurchaseItemModel(
-          description: 'Gula',
-          price: 25000,
-          quantity: 1,
-          unit: 'kg',
-        ),
-      ],
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _getData();
+  }
 
   @override
   void dispose() {
@@ -74,22 +35,49 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
   }
 
   List<PurchaseModel> get _filteredPurchases {
-    final q = _searchController.text.trim().toLowerCase();
     return _purchases.where((p) {
-      final matchQuery = q.isEmpty ||
-          p.code.toLowerCase().contains(q) ||
-          p.buyerName.toLowerCase().contains(q);
       final matchStatus =
           _statusFilter == 'semua' || p.status.toLowerCase() == _statusFilter;
-      return matchQuery && matchStatus;
+      return matchStatus;
     }).toList();
   }
 
-  Future<void> _refresh() async {
+  Future<void> _getData() async {
     setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+    try {
+      final res = await PurchaseController.getPurchases(
+        search: _searchController.text,
+      );
+      if (!mounted) return;
+      if (res.success && res.data != null) {
+        final items = res.data!['items'] ?? [];
+        setState(() {
+          _purchases = (items as List)
+              .map((e) => PurchaseModel.fromJson(e as Map<String, dynamic>))
+              .toList();
+          _emptyMessage = 'Data pembelian tidak tersedia';
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _purchases = [];
+          _emptyMessage = res.message;
+          _isLoading = false;
+        });
+        CustomSnackbar.danger(context, res.message);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _purchases = [];
+        _emptyMessage = 'Gagal memuat data pembelian';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _refresh() async {
+    await _getData();
   }
 
   Widget _buildStatusChip(String value, String label) {
@@ -140,7 +128,7 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
                   label: 'Cari transaksi',
                   hintText: 'Nama atau kode transaksi',
                   keyboardType: TextInputType.text,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _getData(),
                 ),
                 Wrap(
                   spacing: 10,
@@ -159,8 +147,8 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
                       context,
                       '/purchases/create',
                     );
-                    if (result == true && mounted) {
-                      setState(() {});
+                    if (result == true) {
+                      _getData();
                     }
                   },
                 ),
@@ -193,7 +181,7 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
                     child: CircularProgressIndicator(),
                   )
                 else if (purchases.isEmpty)
-                  const EmptyDataCard(message: 'Data pembelian tidak tersedia')
+                  EmptyDataCard(message: _emptyMessage)
                 else
                   Column(
                     spacing: 12.0,
@@ -213,8 +201,8 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
                             '/purchases/edit',
                             arguments: purchase,
                           );
-                          if (result == true && mounted) {
-                            setState(() {});
+                          if (result == true) {
+                            _getData();
                           }
                         },
                       );

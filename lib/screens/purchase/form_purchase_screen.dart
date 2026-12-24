@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sleepypos/app/theme.dart';
+import 'package:sleepypos/controllers/purchase_controller.dart';
 import 'package:sleepypos/models/purchase_model.dart';
 import 'package:sleepypos/services/currency_format.dart';
 import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
@@ -11,6 +12,7 @@ import 'package:sleepypos/widgets/custom_snackbar.dart';
 import 'package:sleepypos/widgets/custom_text_field.dart';
 
 class _PurchaseItemForm {
+  String? id;
   final TextEditingController description = TextEditingController();
   final TextEditingController price = TextEditingController();
   final TextEditingController quantity = TextEditingController(text: '1');
@@ -18,6 +20,7 @@ class _PurchaseItemForm {
   String? unit;
   XFile? image;
   String? existingImage;
+  String? uploadedImagePath;
 
   void dispose() {
     description.dispose();
@@ -43,13 +46,17 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
   DateTime? _selectedDate;
   final List<_PurchaseItemForm> _items = [];
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
+  bool _isLoading = false;
+  PurchaseModel? _purchase;
+  String _code = '';
 
   final List<Map<String, String>> _unitOptions = const [
     {'value': 'kg', 'label': 'Kg'},
     {'value': 'g', 'label': 'Gram'},
+    {'value': 'mg', 'label': 'Mg'},
     {'value': 'pcs', 'label': 'Pcs'},
     {'value': 'pack', 'label': 'Pack'},
-    {'value': 'liter', 'label': 'Liter'},
   ];
 
   bool get _isEdit => widget.purchase != null;
@@ -59,27 +66,78 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
     super.initState();
     final p = widget.purchase;
     if (p != null) {
+      _purchase = p;
+      _code = p.code;
       _nameController.text = p.buyerName;
       _selectedDate = p.date;
       _dateController.text = _formatDate(p.date);
       _notesController.text = p.notes;
-      for (final item in p.items) {
-        final f = _PurchaseItemForm();
-        f.description.text = item.description;
-        f.price.text = item.price.toString();
-        f.quantity.text = item.quantity.toString();
-        f.unit = item.unit;
-        f.existingImage = item.image;
-        _items.add(f);
-      }
+      _loadPurchase();
     } else {
+      _selectedDate = DateTime.now();
+      _dateController.text = _formatDate(_selectedDate!);
       _items.add(_PurchaseItemForm());
+      _loadTransactionCode();
     }
+    _bindItemListeners();
+  }
+
+  void _bindItemListeners() {
     for (final item in _items) {
+      item.price.removeListener(_onTotalsChanged);
+      item.quantity.removeListener(_onTotalsChanged);
       item.price.addListener(_onTotalsChanged);
       item.quantity.addListener(_onTotalsChanged);
       _syncSubtotal(item);
     }
+  }
+
+  Future<void> _loadTransactionCode() async {
+    final res = await PurchaseController.getTransactionCode();
+    if (!mounted) return;
+    if (res.success && res.data != null) {
+      final items = res.data!['items'];
+      if (items is Map<String, dynamic>) {
+        setState(() => _code = items['nextCode']?.toString() ?? '');
+      }
+    }
+  }
+
+  Future<void> _loadPurchase() async {
+    final p = widget.purchase;
+    if (p == null) return;
+    setState(() => _isLoading = true);
+    final res = await PurchaseController.getPurchase(id: p.id);
+    if (!mounted) return;
+    if (res.success && res.data != null) {
+      final items = res.data!['items'];
+      if (items is Map<String, dynamic>) {
+        _purchase = PurchaseModel.fromJson(items);
+      }
+    }
+    final loaded = _purchase ?? p;
+    _code = loaded.code;
+    _nameController.text = loaded.buyerName;
+    _selectedDate = loaded.date;
+    _dateController.text = _formatDate(loaded.date);
+    _notesController.text = loaded.notes;
+    for (final item in _items) {
+      item.dispose();
+    }
+    _items.clear();
+    for (final item in loaded.items) {
+      final f = _PurchaseItemForm();
+      f.id = item.id;
+      f.description.text = item.description;
+      f.price.text = item.price.toString();
+      f.quantity.text = item.quantity.toString();
+      f.unit = item.unit;
+      f.existingImage = item.image;
+      _items.add(f);
+    }
+    if (_items.isEmpty) _items.add(_PurchaseItemForm());
+    _bindItemListeners();
+    setState(() => _isLoading = false);
   }
 
   @override
@@ -165,8 +223,9 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    if (_isSubmitting) return;
     setState(() => errors.clear());
 
     if (_nameController.text.trim().isEmpty) {
@@ -189,9 +248,7 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
       if (item.unit == null || item.unit!.isEmpty) {
         errors['item_${i}_unit'] = 'Satuan wajib dipilih';
       }
-      if (item.image == null && (item.existingImage == null || item.existingImage!.isEmpty)) {
-        errors['item_${i}_image'] = 'Gambar produk wajib dipilih';
-      }
+
     }
 
     if (errors.isNotEmpty) {
@@ -204,27 +261,86 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
       return;
     }
 
-    // shortcut: belum terhubung backend, hanya simulasi simpan
-    final p = widget.purchase;
-    if (p != null) {
-      p.buyerName = _nameController.text.trim();
-      p.date = _selectedDate!;
-      p.notes = _notesController.text.trim();
-      p.items = _items
-          .map(
-            (f) => PurchaseItemModel(
-              description: f.description.text.trim(),
-              price: _parseInt(f.price.text),
-              quantity: _parseInt(f.quantity.text),
-              unit: f.unit ?? '',
-              image: f.existingImage,
-            ),
-          )
-          .toList();
+    if (_code.trim().isEmpty && !_isEdit) {
+      await _loadTransactionCode();
+    }
+    if (!mounted) return;
+    if (_code.trim().isEmpty) {
+      CustomSnackbar.danger(context, 'Kode transaksi tidak tersedia');
+      return;
     }
 
-    CustomSnackbar.success(context, 'Data pembelian berhasil disimpan');
-    Navigator.pop(context, true);
+    setState(() => _isSubmitting = true);
+    try {
+      final detailItems = <PurchaseItemModel>[];
+      for (final item in _items) {
+        String? imagePath = item.uploadedImagePath ?? item.existingImage;
+        if (item.image != null) {
+          final upload = await PurchaseController.uploadProductImage(
+            imageFile: item.image!,
+          );
+          if (!upload.success) {
+            throw Exception(upload.message);
+          }
+          final data = upload.data?['items'];
+          if (data is Map<String, dynamic>) {
+            imagePath = data['path']?.toString();
+            item.uploadedImagePath = imagePath;
+          }
+        }
+
+        detailItems.add(
+          PurchaseItemModel(
+            id: item.id,
+            description: item.description.text.trim(),
+            price: _parseInt(item.price.text),
+            quantity: _parseInt(item.quantity.text),
+            unit: item.unit ?? '',
+            image: imagePath,
+          ),
+        );
+      }
+
+      final payload = PurchaseModel(
+        id: _purchase?.id ?? widget.purchase?.id ?? '',
+        code: _code,
+        buyerName: _nameController.text.trim(),
+        date: _selectedDate!,
+        notes: _notesController.text.trim(),
+        paymentProof: _purchase?.paymentProof ?? widget.purchase?.paymentProof,
+        totalPayyed: _total,
+        items: detailItems,
+      );
+
+      final res = _isEdit
+          ? await PurchaseController.updatePurchase(
+              id: payload.id,
+              purchase: payload,
+            )
+          : await PurchaseController.createPurchase(purchase: payload);
+
+      if (!mounted) return;
+      if (res.success) {
+        CustomSnackbar.success(context, res.message);
+        Navigator.pop(context, true);
+        return;
+      }
+
+      setState(() {
+        if (res.errors != null) {
+          res.errors!.forEach((key, messages) {
+            if (messages.isNotEmpty) errors[key] = messages.first;
+          });
+          _formKey.currentState?.validate();
+        }
+      });
+      CustomSnackbar.danger(context, res.message);
+    } catch (e) {
+      if (!mounted) return;
+      CustomSnackbar.danger(context, e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   void _cancel() {
@@ -260,15 +376,17 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
         ),
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 24,
-                ),
-                child: Form(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 24,
+                      ),
+                      child: Form(
                   key: _formKey,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -467,16 +585,20 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
           const SizedBox(height: 16),
           CustomImagePicker(
             label: 'Gambar produk',
-            isRequired: true,
-            initialImageUrl: item.existingImage,
+            isRequired: false,
+            initialImageUrl: PurchaseController.resolveImageUrl(item.existingImage),
             onChanged: (file) {
-              setState(() => item.image = file);
+              setState(() {
+                item.image = file;
+                item.uploadedImagePath = null;
+              });
               _clearError('item_${index}_image');
             },
             onRemove: () {
               setState(() {
                 item.image = null;
                 item.existingImage = null;
+                item.uploadedImagePath = null;
               });
             },
             validator: (_) => _getError('item_${index}_image'),
@@ -527,7 +649,7 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
             SizedBox(
               width: 120,
               child: FilledButton(
-                onPressed: _submit,
+                onPressed: _isSubmitting ? null : _submit,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
                   foregroundColor: Colors.white,
@@ -536,9 +658,9 @@ class _FormPurchaseScreenState extends State<FormPurchaseScreen> {
                   ),
                   minimumSize: const Size(0, 48),
                 ),
-                child: const Text(
-                  'Lanjut',
-                  style: TextStyle(
+                child: Text(
+                  _isSubmitting ? 'Menyimpan...' : 'Simpan',
+                  style: const TextStyle(
                     fontSize: 15,
                     fontFamily: 'Inter',
                     fontWeight: FontWeight.w600,
