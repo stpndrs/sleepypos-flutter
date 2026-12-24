@@ -62,11 +62,6 @@ class PurchaseModel {
     required this.items,
   });
 
-  // derived: backend has no status field
-  String get status =>
-      (paymentProof != null && paymentProof!.isNotEmpty) ? 'selesai' : 'draft';
-  String? get paymentMethod => null;
-
   int get total => totalPayyed > 0 ? totalPayyed : items.fold(0, (sum, item) => sum + item.subtotal);
   int get itemCount => items.length;
 

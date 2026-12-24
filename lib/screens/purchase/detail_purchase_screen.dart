@@ -161,7 +161,6 @@ class _DetailPurchaseScreenState extends State<DetailPurchaseScreen> {
   @override
   Widget build(BuildContext context) {
     final purchase = _purchase;
-    final isDraft = purchase.status.toLowerCase() == 'draft';
 
     return Scaffold(
       appBar: AppBar(
@@ -210,40 +209,14 @@ class _DetailPurchaseScreenState extends State<DetailPurchaseScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  purchase.code,
-                                  style: TextStyle(
-                                    fontFamily: 'Sora',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.blackColor,
-                                  ),
-                                ),
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: isDraft
-                                        ? const Color(0xFF8B5E3C)
-                                        : const Color(0xFF1F8F5F),
-                                    borderRadius: BorderRadius.circular(500),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 6,
-                                  ),
-                                  child: Text(
-                                    isDraft ? 'Draft' : 'Selesai',
-                                    style: const TextStyle(
-                                      fontFamily: 'Sora',
-                                      fontSize: 12,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              purchase.code,
+                              style: TextStyle(
+                                fontFamily: 'Sora',
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.blackColor,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             _infoRow('Tanggal pembelian', _formatDate(purchase.date)),

@@ -4,7 +4,6 @@ import 'package:sleepypos/controllers/purchase_controller.dart';
 import 'package:sleepypos/models/purchase_model.dart';
 import 'package:sleepypos/services/currency_format.dart';
 import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
-import 'package:sleepypos/widgets/custom_dropdown_menu_item.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
 import 'package:sleepypos/widgets/custom_text_field.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
@@ -20,15 +19,8 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
   final _startDateController = TextEditingController();
   final _endDateController = TextEditingController();
   final _searchController = TextEditingController();
-  String? _status;
   bool _isLoading = true;
   List<PurchaseModel> _purchases = [];
-
-  final _statusOptions = const [
-    {'value': '', 'label': 'Semua status'},
-    {'value': 'draft', 'label': 'Draft'},
-    {'value': 'selesai', 'label': 'Selesai'},
-  ];
 
   @override
   void initState() {
@@ -79,12 +71,10 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
           p.notes.toLowerCase().contains(q) ||
           p.code.toLowerCase().contains(q) ||
           p.items.any((i) => i.description.toLowerCase().contains(q));
-      final matchStatus =
-          _status == null || _status!.isEmpty || p.status == _status;
       final purchaseDate = DateTime(p.date.year, p.date.month, p.date.day);
       final matchStart = start == null || !purchaseDate.isBefore(start);
       final matchEnd = end == null || !purchaseDate.isAfter(end);
-      return matchQuery && matchStatus && matchStart && matchEnd;
+      return matchQuery && matchStart && matchEnd;
     }).toList();
   }
 
@@ -164,13 +154,6 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
                   keyboardType: TextInputType.text,
                   onChanged: (_) => _getData(),
                 ),
-                CustomDropdownMenuItem(
-                  items: _statusOptions,
-                  label: 'Status transaksi',
-                  hintText: 'Semua status',
-                  selectedValue: _status,
-                  onChanged: (value) => setState(() => _status = value),
-                ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -225,7 +208,6 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
                   Column(
                     spacing: 12,
                     children: results.map((p) {
-                      final isDraft = p.status.toLowerCase() == 'draft';
                       return Card(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -273,27 +255,6 @@ class _ReportPurchaseScreenState extends State<ReportPurchaseScreen> {
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.blackColor,
-                                    ),
-                                  ),
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: isDraft
-                                          ? const Color(0xFF8B5E3C)
-                                          : const Color(0xFF1F8F5F),
-                                      borderRadius: BorderRadius.circular(500),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 5,
-                                    ),
-                                    child: Text(
-                                      isDraft ? 'Draft' : 'Selesai',
-                                      style: const TextStyle(
-                                        fontFamily: 'Sora',
-                                        fontSize: 11,
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
                                     ),
                                   ),
                                 ],

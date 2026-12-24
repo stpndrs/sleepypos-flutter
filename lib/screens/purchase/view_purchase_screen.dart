@@ -17,7 +17,6 @@ class ViewPurchaseScreen extends StatefulWidget {
 
 class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
   final _searchController = TextEditingController();
-  String _statusFilter = 'semua';
   bool _isLoading = true;
   String _emptyMessage = 'Data pembelian tidak tersedia';
   List<PurchaseModel> _purchases = [];
@@ -32,14 +31,6 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  List<PurchaseModel> get _filteredPurchases {
-    return _purchases.where((p) {
-      final matchStatus =
-          _statusFilter == 'semua' || p.status.toLowerCase() == _statusFilter;
-      return matchStatus;
-    }).toList();
   }
 
   Future<void> _getData() async {
@@ -80,36 +71,9 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
     await _getData();
   }
 
-  Widget _buildStatusChip(String value, String label) {
-    final selected = _statusFilter == value;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () => setState(() => _statusFilter = value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFF0E6) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? const Color(0xFFFFD4BA) : const Color(0xFFE0E0E0),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: selected ? const Color(0xFFA43D00) : AppTheme.blackColor,
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final purchases = _filteredPurchases;
+    final purchases = _purchases;
 
     return Scrollbar(
       thickness: 2,
@@ -129,15 +93,6 @@ class _ViewPurchaseScreenState extends State<ViewPurchaseScreen> {
                   hintText: 'Nama atau kode transaksi',
                   keyboardType: TextInputType.text,
                   onChanged: (_) => _getData(),
-                ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _buildStatusChip('semua', 'Semua'),
-                    _buildStatusChip('draft', 'Draft'),
-                    _buildStatusChip('selesai', 'Selesai'),
-                  ],
                 ),
                 CustomFilledButton(
                   label: 'Tambah pembelian',

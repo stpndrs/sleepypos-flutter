@@ -37,10 +37,6 @@ class PurchaseCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDraft = purchase.status.toLowerCase() == 'draft';
-    final badgeBg = isDraft ? const Color(0xFF8B5E3C) : const Color(0xFF1F8F5F);
-    final badgeText = isDraft ? 'Draft' : 'Selesai';
-
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14.0),
@@ -52,38 +48,14 @@ class PurchaseCardItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  purchase.code,
-                  style: TextStyle(
-                    fontFamily: 'Sora',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.placeholderColor,
-                  ),
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(500.0),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 6.0,
-                  ),
-                  child: Text(
-                    badgeText,
-                    style: const TextStyle(
-                      fontFamily: 'Sora',
-                      fontSize: 12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              purchase.code,
+              style: TextStyle(
+                fontFamily: 'Sora',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.placeholderColor,
+              ),
             ),
             const SizedBox(height: 10),
             Row(
@@ -173,7 +145,7 @@ class PurchaseCardItem extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              purchase.paymentProof == null || purchase.paymentProof!.isEmpty
+              purchase.paymentProof == null || purchase.paymentProof?.isEmpty == true
                   ? 'Belum ada bukti pembayaran'
                   : 'Bukti pembayaran tersedia',
               style: TextStyle(
