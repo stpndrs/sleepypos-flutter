@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
+import 'package:sleepypos/controllers/auth_controller.dart';
 import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
 import 'package:sleepypos/widgets/custom_text_field.dart';
@@ -17,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -43,7 +45,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void fetchApi() {
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    if (_isSubmitting) return;
+
     setState(() {
       errors.clear();
       _generalErrorMessage = null;
@@ -58,27 +63,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (errors.isNotEmpty) {
       setState(() {
-        _generalErrorMessage = errors.isNotEmpty
-            ? "Username dan password wajib diisi"
-            : null;
+        _generalErrorMessage = "Username dan password wajib diisi";
       });
       _formKey.currentState!.validate();
-      if (!mounted) return; // cek apakah layar masih aktif melalui mounted
-
+      if (!mounted) return;
       CustomSnackbar.danger(context, _generalErrorMessage!);
-    } else {
-      // jika sukses, redirect ke dashboard
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        '/dashboard',
-        (route) => false,
-      );
+      return;
     }
-  }
 
-  void _submit() {
-    FocusScope.of(context).unfocus();
-    fetchApi();
+    setState(() => _isSubmitting = true);
+    final response = await AuthController.login(
+      username: _usernameController.text.trim(),
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (response.success) {
+      Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
+      return;
+    }
+
+    CustomSnackbar.danger(context, response.message);
   }
 
   @override
@@ -156,10 +162,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 40),
                         CustomFilledButton(
-                          label: "Masuk",
-                          onPressed: () {
-                            _submit();
-                          },
+                          label: _isSubmitting ? "Memproses..." : "Masuk",
+                          onPressed: _isSubmitting ? null : _submit,
                         ),
                       ],
                     ),
