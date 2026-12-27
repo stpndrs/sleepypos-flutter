@@ -1,5 +1,3 @@
-import 'package:sleepypos/models/sale_detail_model.dart';
-
 enum SalePaymentMethod { cash, transfer, qris }
 
 enum SaleStatus { po, draft, cancel, paid }
@@ -39,22 +37,24 @@ class SaleModel {
     required this.status,
     required this.date,
     this.saleDetails,
-    required this.cashier,
+    this.cashier,
   });
 
   factory SaleModel.fromJson(Map<String, dynamic> json) {
     return SaleModel(
-      id: json['id'],
-      code: json['code'],
-      customerName: json['customerName'],
-      customerPhone: json['customerPhone'],
-      totalPrice: json['totalPrice'],
-      proofPayment: json['proofPayment'],
-      paymentMethod: json['paymentMethod'],
-      discount: json['discount'],
-      notes: json['notes'],
-      status: json['status'],
-      date: json['createdAt'],
+      id: json['id']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      customerName: json['customerName']?.toString(),
+      customerPhone: json['customerPhone']?.toString(),
+      totalPrice: int.tryParse(json['totalPrice']?.toString() ?? '0') ?? 0,
+      proofPayment: json['proofPayment']?.toString(),
+      paymentMethod: json['paymentMethod']?.toString() ?? 'cash',
+      discount: json['discount'] != null
+          ? int.tryParse(json['discount'].toString())
+          : null,
+      notes: json['notes']?.toString(),
+      status: json['status']?.toString() ?? 'draft',
+      date: json['createdAt']?.toString() ?? '',
       saleDetails: json['saleDetails'] != null
           ? List<Map<String, dynamic>>.from(json['saleDetails'])
           : null,
@@ -63,21 +63,20 @@ class SaleModel {
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['code'] = this.code;
-    data['customerName'] = this.customerName;
-    data['customerPhone'] = this.customerPhone;
-    data['totalPrice'] = this.totalPrice;
-    data['proofPayment'] = this.proofPayment;
-    data['paymentMethod'] = this.paymentMethod;
-    data['discount'] = this.discount;
-    data['notes'] = this.notes;
-    data['status'] = this.status;
-    data['date'] = this.date;
-    data['saleDetails'] = this.saleDetails;
-    data['cashier'] = this.cashier;
-
-    return data;
+    return {
+      'id': id,
+      'code': code,
+      'customerName': customerName,
+      'customerPhone': customerPhone,
+      'totalPrice': totalPrice,
+      'proofPayment': proofPayment,
+      'paymentMethod': paymentMethod,
+      'discount': discount,
+      'notes': notes,
+      'status': status,
+      'date': date,
+      'saleDetails': saleDetails,
+      'cashier': cashier,
+    };
   }
 }
