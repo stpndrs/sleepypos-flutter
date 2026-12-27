@@ -1,13 +1,11 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/product_controller.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
 import 'package:sleepypos/dto/response_dto.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
-import 'package:sleepypos/widgets/image_dialog.dart';
-import 'package:intl/intl.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 
 class SaleCardItem extends StatefulWidget {
   final String id;
@@ -32,18 +30,87 @@ class SaleCardItem extends StatefulWidget {
   });
 
   @override
-  State<SaleCardItem> createState() => ProductCardItemState();
+  State<SaleCardItem> createState() => _SaleCardItemState();
 }
 
-class ProductCardItemState extends State<SaleCardItem> {
-  Future<void> _cancelSale() async {
-    ResponseDto response = new ResponseDto(
-      success: false,
-      message: "Gagal menyimpan data, terjadi kesalahan pada sistem",
+class _SaleCardItemState extends State<SaleCardItem> {
+  bool _isCancelling = false;
+
+  String get _normalizedStatus => widget.status.toLowerCase();
+
+  String _formatStatusLabel(String status) {
+    switch (status.toLowerCase()) {
+      case 'paid':
+        return 'Selesai';
+      case 'draft':
+        return 'Draft';
+      case 'po':
+        return 'Pre Order';
+      case 'cancel':
+        return 'Dibatalkan';
+      default:
+        if (status.isEmpty) return '-';
+        return status[0].toUpperCase() + status.substring(1).toLowerCase();
+    }
+  }
+
+  String _formatDate(String rawDate) {
+    final parsed = DateTime.tryParse(rawDate);
+    if (parsed == null) return rawDate;
+    return DateFormat('dd MMMM yyyy', 'id_ID').format(parsed.toLocal());
+  }
+
+  Future<void> _confirmCancelSale() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          title: const Text(
+            'Batalkan transaksi?',
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.blackColor,
+            ),
+          ),
+          content: Text(
+            'Apakah kamu yakin ingin membatalkan transaksi ${widget.code}?',
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13,
+              color: AppTheme.placeholderColor,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.dangerColor,
+              ),
+              child: const Text('Ya, Batalkan'),
+            ),
+          ],
+        );
+      },
     );
 
+    if (confirmed == true) {
+      await _cancelSale();
+    }
+  }
+
+  Future<void> _cancelSale() async {
+    if (_isCancelling) return;
+    setState(() => _isCancelling = true);
+
     try {
-      response = await SaleController.cancel(id: widget.id!);
+      final ResponseDto response = await SaleController.cancel(id: widget.id);
 
       if (!mounted) return;
 
@@ -55,20 +122,46 @@ class ProductCardItemState extends State<SaleCardItem> {
       }
     } catch (e) {
       debugPrint(e.toString());
+      if (mounted) {
+        CustomSnackbar.danger(
+          context,
+          'Gagal membatalkan transaksi, terjadi kesalahan pada sistem',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCancelling = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    debugPrint(widget.details.toString());
+    final status = _normalizedStatus;
+    final bool isDraft = status == 'draft';
+
+    final Color badgeBg = status == 'cancel'
+        ? const Color(0xFFFEF3F2)
+        : (status == 'draft' || status == 'po')
+        ? const Color(0xFF6A3A1F)
+        : const Color(0xFFECFDF3);
+
+    final Color badgeTextColor = status == 'cancel'
+        ? const Color(0xFFB42318)
+        : (status == 'draft' || status == 'po')
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF177245);
+
     return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14.0),
-        side: BorderSide(width: .8, color: Color(0xFFE8E4E0)),
+        side: const BorderSide(width: 0.8, color: Color(0xFFE8E4E0)),
       ),
-      color: Color(0xFFFFFFFF),
-      child: Container(
-        padding: EdgeInsets.all(16.0),
+      color: const Color(0xFFFFFFFF),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
             Row(
@@ -76,7 +169,7 @@ class ProductCardItemState extends State<SaleCardItem> {
               children: [
                 Text(
                   widget.code,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -85,119 +178,119 @@ class ProductCardItemState extends State<SaleCardItem> {
                 ),
                 Container(
                   decoration: BoxDecoration(
-                    color: widget.status == "cancel"
-                        ? Color(0xFFF9D3CF)
-                        : widget.status == "draft" || widget.status == "po"
-                        ? Color(0xFF6A3A1F)
-                        : Color(0xFFD0FFE3),
+                    color: badgeBg,
                     borderRadius: BorderRadius.circular(500.0),
                   ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 18.0,
-                      vertical: 8.0,
-                    ),
-                    child: Text(
-                      widget.status[0].toUpperCase() +
-                          widget.status.substring(1).toLowerCase(),
-                      style: TextStyle(
-                        fontSize: 11.0,
-                        fontFamily: 'Poppins',
-                        color: widget.status == "cancel"
-                            ? Color(0xFFB42318)
-                            : widget.status == "draft" || widget.status == "po"
-                            ? Color(0xFFFFFFFF)
-                            : Color(0xFF177245),
-                        fontWeight: FontWeight.w700,
-                      ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14.0,
+                    vertical: 6.0,
+                  ),
+                  child: Text(
+                    _formatStatusLabel(widget.status),
+                    style: TextStyle(
+                      fontSize: 11.0,
+                      fontFamily: 'Poppins',
+                      color: badgeTextColor,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 15.0),
+            const SizedBox(height: 12.0),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  widget.customerName,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.blackColor,
-                    fontFamily: 'Poppins',
+                Expanded(
+                  child: Text(
+                    widget.customerName,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.blackColor,
+                      fontFamily: 'Poppins',
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
-                  DateFormat.MMMMEEEEd(
-                    'id_ID',
-                  ).format(DateTime.parse(widget.date)),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                  _formatDate(widget.date),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
                     color: AppTheme.placeholderColor,
                     fontFamily: 'Poppins',
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 15.0),
-            Column(
-              spacing: 10.0,
-              children: widget.details.map((d) {
-                debugPrint(d.toString());
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      d['product']['name'],
-                      style: TextStyle(
-                        color: AppTheme.blackColor,
-                        fontFamily: 'Poppins',
-                        fontSize: 15.0,
-                        fontWeight: FontWeight.w500,
+            const SizedBox(height: 12.0),
+            if (widget.details.isNotEmpty)
+              Column(
+                spacing: 6.0,
+                children: widget.details.map((d) {
+                  final productName =
+                      d['product']?['name']?.toString() ?? 'Produk';
+                  final qty = d['quantity']?.toString() ?? '0';
+                  final unit = d['productUnit']?.toString() ?? '';
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          productName,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppTheme.blackColor,
+                            fontFamily: 'Poppins',
+                            fontSize: 12.0,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
                       ),
-                    ),
-                    Text(
-                      "${d['quantity']} ${d['productUnit']}",
-                      style: TextStyle(
-                        color: AppTheme.blackColor,
-                        fontFamily: 'Poppins',
-                        fontSize: 15.0,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(width: 8),
+                      Text(
+                        "$qty $unit".trim(),
+                        style: const TextStyle(
+                          color: AppTheme.blackColor,
+                          fontFamily: 'Poppins',
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 20.0),
-            const Divider(thickness: 1, color: Color(0xFFE8E4E0)),
-            const SizedBox(height: 20.0),
+                    ],
+                  );
+                }).toList(),
+              ),
+            const SizedBox(height: 14.0),
+            const Divider(thickness: 1, height: 1, color: Color(0xFFE8E4E0)),
+            const SizedBox(height: 12.0),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
+                const Text(
                   "Total harga",
                   style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
                     color: AppTheme.placeholderColor,
                     fontFamily: 'Poppins',
                   ),
                 ),
                 Text(
                   CurrencyFormat.convertToIdr(widget.price),
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.blackColor,
                     fontFamily: 'Poppins',
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20.0),
+            const SizedBox(height: 16.0),
             SizedBox(
               width: double.infinity,
               child: Column(
@@ -212,48 +305,48 @@ class ProductCardItemState extends State<SaleCardItem> {
                             final result = await Navigator.pushNamed(
                               context,
                               '/sales/detail',
-                              arguments: widget.id.toString(),
+                              arguments: widget.id,
                             );
-
                             if (result == true) {
                               widget.onRefresh?.call();
                             }
                           },
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      if (widget.status == 'draft')
+                      if (isDraft) ...[
+                        const SizedBox(width: 8),
                         Expanded(
                           child: CustomFilledButton(
-                            label: "Edit",
+                            label: "Edit transaksi",
                             btnWidth: 'full',
                             type: ButtonType.bordered,
                             onPressed: () async {
                               final result = await Navigator.pushNamed(
                                 context,
                                 '/sales/edit',
-                                arguments: widget.id.toString(),
+                                arguments: widget.id,
                               );
-
                               if (result == true) {
                                 widget.onRefresh?.call();
                               }
                             },
                           ),
                         ),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  if (widget.status == 'draft')
+                  if (isDraft) ...[
+                    const SizedBox(height: 8),
                     CustomFilledButton(
-                      label: "Batalkan transaksi",
+                      label: _isCancelling
+                          ? "Membatalkan..."
+                          : "Batalkan transaksi",
                       btnWidth: 'full',
                       type: ButtonType.bordered,
                       color: ButtonColor.danger,
-                      onPressed: () {
-                        _cancelSale();
-                      },
+                      onPressed: _isCancelling ? null : _confirmCancelSale,
                     ),
+                  ],
                 ],
               ),
             ),
