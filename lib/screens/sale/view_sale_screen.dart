@@ -1,16 +1,16 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
 import 'package:sleepypos/dto/response_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
-import 'package:sleepypos/widgets/custom_category_filters.dart';
-import 'package:sleepypos/widgets/custom_date_picker.dart';
-import 'package:sleepypos/widgets/custom_text_field.dart';
-import 'package:sleepypos/widgets/empty_data_card.dart';
 import 'package:sleepypos/widgets/sale_card_item.dart';
+import 'package:sleepypos/widgets/empty_data_card.dart';
+import 'package:sleepypos/widgets/custom_text_field.dart';
+import 'package:sleepypos/widgets/custom_date_picker.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/widgets/custom_category_filters.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
+
 
 class ViewSaleScreen extends StatefulWidget {
   const ViewSaleScreen({super.key});
@@ -222,6 +222,14 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
                     if (result == true) {
                       _getData();
                     }
+                  },
+                ),
+                CustomFilledButton(
+                  label: "Laporan penjualan",
+                  btnWidth: "full",
+                  type: ButtonType.bordered,
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/sales/report');
                   },
                 ),
                 Row(
