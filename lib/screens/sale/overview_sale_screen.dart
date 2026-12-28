@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/product_controller.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:sleepypos/dto/response_dto.dart';
-import 'package:sleepypos/dto/sale_detail_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
-import 'package:sleepypos/widgets/custom_dropdown_menu_item.dart';
-import 'package:sleepypos/widgets/custom_image_picker.dart';
+import 'package:sleepypos/dto/sale_detail_dto.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
-import 'package:sleepypos/widgets/custom_text_field.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/widgets/custom_text_field.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/widgets/custom_image_picker.dart';
+import 'package:sleepypos/controllers/product_controller.dart';
+import 'package:sleepypos/widgets/custom_dropdown_menu_item.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 
 class SaleCartItem {
   final String? detailId;
@@ -23,6 +23,7 @@ class SaleCartItem {
   final String unit;
   final int price;
   final String? imagePath;
+  final int? stock;
   int quantity;
 
   SaleCartItem({
@@ -34,6 +35,7 @@ class SaleCartItem {
     required this.unit,
     required this.price,
     this.imagePath,
+    this.stock,
     required this.quantity,
   });
 
@@ -173,8 +175,16 @@ class _OverviewSaleScreenState extends State<OverviewSaleScreen> {
   }
 
   void _incrementItem(int index) {
+    final item = _items[index];
+    if (item.stock != null && item.quantity + 1 > item.stock!) {
+      CustomSnackbar.warning(
+        context,
+        'Stok ${item.name} tidak mencukupi (tersisa ${item.stock} ${item.unit})',
+      );
+      return;
+    }
     setState(() {
-      _items[index].quantity += 1;
+      item.quantity += 1;
     });
   }
 

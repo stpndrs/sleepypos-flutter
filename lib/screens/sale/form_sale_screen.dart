@@ -65,7 +65,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final ResponseDto productsRes = await SaleController.getProducts(
+    final ResponseDto productsRes = await SaleController.getProducts(
         limit: 100,
       );
       if (!mounted) return;
@@ -130,6 +130,9 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
                     0,
                 imagePath:
                     productMap?['images']?.toString() ?? fallbackProduct?.images,
+                stock: fallbackProduct != null
+                    ? _getProductStock(fallbackProduct)
+                    : null,
                 quantity:
                     int.tryParse(detail['quantity']?.toString() ?? '1') ?? 1,
               );
@@ -209,7 +212,26 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     }
   }
 
-  void _addToCart(ProductModel product) {
+    void _addToCart(ProductModel product) {
+    final stock = _getProductStock(product);
+    final currentQty = _cart[product.id]?.quantity ?? 0;
+
+    if (stock <= 0) {
+      CustomSnackbar.warning(
+        context,
+        'Stok ${product.name} sedang habis (0 ${product.unit})',
+      );
+      return;
+    }
+
+    if (currentQty + 1 > stock) {
+      CustomSnackbar.warning(
+        context,
+        'Stok ${product.name} tidak mencukupi (tersisa $stock ${product.unit})',
+      );
+      return;
+    }
+
     setState(() {
       if (_cart.containsKey(product.id)) {
         _cart[product.id]!.quantity += 1;
@@ -222,6 +244,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
           unit: product.unit,
           price: product.price,
           imagePath: product.images,
+          stock: stock,
           quantity: 1,
         );
       }
