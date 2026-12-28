@@ -55,6 +55,25 @@ class SaleController {
     }
   }
 
+  static Future<ResponseDto> getProducts({int limit = 100}) async {
+    try {
+      final uri = Uri.parse(
+        "$_baseUrl/products",
+      ).replace(queryParameters: {'limit': limit.toString()});
+
+      final response = await http.get(
+        uri,
+        headers: {"Content-Type": "application/json"},
+      );
+      return ResponseDto.fromJson(jsonDecode(response.body));
+    } catch (e) {
+      return ResponseDto(
+        success: false,
+        message: 'Terjadi kesalahan koneksi: $e',
+      );
+    }
+  }
+
   static Future<ResponseDto> uploadProof({required XFile imageFile}) async {
     try {
       final request = http.MultipartRequest(

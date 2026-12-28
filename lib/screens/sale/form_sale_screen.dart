@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/product_controller.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sleepypos/dto/response_dto.dart';
-import 'package:sleepypos/models/product_model.dart';
 import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/screens/sale/overview_sale_screen.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/custom_category_filters.dart';
+import 'package:sleepypos/models/product_model.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
-import 'package:sleepypos/widgets/custom_text_field.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/widgets/custom_text_field.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/controllers/product_controller.dart';
+import 'package:sleepypos/widgets/custom_category_filters.dart';
+import 'package:sleepypos/screens/sale/overview_sale_screen.dart';
 
 class FormSaleScreen extends StatefulWidget {
   final String? id;
@@ -65,7 +65,9 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final ResponseDto productsRes = await ProductController.getProducts();
+      final ResponseDto productsRes = await SaleController.getProducts(
+        limit: 100,
+      );
       if (!mounted) return;
 
       if (productsRes.success && productsRes.data != null) {
