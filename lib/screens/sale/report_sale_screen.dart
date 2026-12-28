@@ -1,19 +1,19 @@
 import 'dart:async';
-
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
 import 'package:sleepypos/dto/response_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
-import 'package:sleepypos/widgets/custom_date_picker.dart';
-import 'package:sleepypos/widgets/custom_dropdown_menu_item.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
-import 'package:sleepypos/widgets/custom_text_field.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/widgets/custom_text_field.dart';
+import 'package:sleepypos/widgets/custom_date_picker.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/widgets/custom_dropdown_menu_item.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
+
 
 class ReportSaleScreen extends StatefulWidget {
   const ReportSaleScreen({super.key});
@@ -92,17 +92,28 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
 
       if (!mounted) return;
 
-      if (response.success && response.data != null) {
+            if (response.success && response.data != null) {
         final List<dynamic> items = response.data!['items'] ?? [];
+        final parsedSales = items
+            .map((item) => SaleModel.fromJson(item as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) {
+            final dateA =
+                DateTime.tryParse(a.date) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final dateB =
+                DateTime.tryParse(b.date) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return dateB.compareTo(dateA);
+          });
         setState(() {
-          _allSales = items
-              .map((item) => SaleModel.fromJson(item as Map<String, dynamic>))
-              .toList();
+          _allSales = parsedSales;
           _applyStatusFilter();
           _emptyMessage = 'Data laporan penjualan tidak tersedia';
           _isLoading = false;
         });
-      } else {
+      }
+       else {
         setState(() {
           _allSales = [];
           _filteredSales = [];

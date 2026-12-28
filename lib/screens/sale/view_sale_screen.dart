@@ -93,17 +93,28 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
 
       if (!mounted) return;
 
-      if (response.success && response.data != null) {
+            if (response.success && response.data != null) {
         final List<dynamic> items = response.data!['items'] ?? [];
+        final parsedSales = items
+            .map((item) => SaleModel.fromJson(item as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) {
+            final dateA =
+                DateTime.tryParse(a.date) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final dateB =
+                DateTime.tryParse(b.date) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return dateB.compareTo(dateA);
+          });
         setState(() {
-          _allSales = items
-              .map((item) => SaleModel.fromJson(item as Map<String, dynamic>))
-              .toList();
+          _allSales = parsedSales;
           _applyStatusFilter();
           _emptyMessage = 'Data riwayat penjualan tidak tersedia';
           _isLoading = false;
         });
-      } else {
+      }
+      else {
         setState(() {
           _allSales = [];
           _sales = [];
