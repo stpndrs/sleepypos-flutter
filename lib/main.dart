@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:sleepypos/app/single_wrapper.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/app/wrapper.dart';
+import 'package:sleepypos/app/single_wrapper.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:sleepypos/screens/auth/login_screen.dart';
+import 'package:sleepypos/screens/sale/form_sale_screen.dart';
+import 'package:sleepypos/screens/sale/view_sale_screen.dart';
+import 'package:sleepypos/screens/sale/detail_sale_screen.dart';
+import 'package:sleepypos/screens/sale/overview_sale_screen.dart';
 import 'package:sleepypos/screens/dashboard/dashboard_screen.dart';
 import 'package:sleepypos/screens/product/form_product_screen.dart';
 import 'package:sleepypos/screens/product/view_product_screen.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:sleepypos/screens/sale/detail_sale_screen.dart';
-import 'package:sleepypos/screens/sale/view_sale_screen.dart';
 import 'package:intl/date_symbol_data_local.dart'; // pastikan import ini
 
 Future<void> main() async {
@@ -64,19 +66,18 @@ class MyApp extends StatelessWidget {
         '/sales/edit': (context) {
           final id = ModalRoute.of(context)?.settings.arguments as String?;
 
-          return SingleWrapper(
-            content: FormProductScreen(id: id),
-            pageTitle: "Edit Transaksi",
-          );
+          return FormSaleScreen(id: id);
         },
-        '/sales/create': (context) => const SingleWrapper(
-          content: ViewSaleScreen(),
-          pageTitle: "Tambah Transaksi",
-        ),
-        '/sales/overview': (context) => const SingleWrapper(
-          content: ViewSaleScreen(),
-          pageTitle: "Ringkasan & Pembayaran",
-        ),
+        '/sales/create': (context) => const FormSaleScreen(),
+        '/sales/overview': (context) {
+          final args =
+              ModalRoute.of(context)?.settings.arguments as SaleOverviewArgs?;
+
+          return SingleWrapper(
+            content: OverviewSaleScreen(args: args),
+            pageTitle: "Ringkasan & Pembayaran",
+            );
+         },
       },
     );
   }
