@@ -54,6 +54,17 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
     super.dispose();
   }
 
+    DateTime get _todayEnd {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day, 23, 59, 59);
+  }
+
+  DateTime _safeStartMaxDate() {
+    if (_endDate == null) return _todayEnd;
+    final initial = _startDate ?? DateTime.now();
+    return _endDate!.isBefore(initial) ? _todayEnd : _endDate!;
+  }
+
   void _applyStatusFilter() {
     for (final category in _categoryFilterItems) {
       final value = category['value'];
@@ -161,14 +172,30 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
                   children: [
                     Row(
                       children: [
-                        Expanded(
+                                                Expanded(
                           child: CustomDatePicker(
                             controller: _startDate,
                             label: "Tanggal awal",
-                            maxDate: _endDate,
+                            maxDate: _safeStartMaxDate(),
                             onPressed: (data) {
+                              final picked = DateTime(
+                                data.year,
+                                data.month,
+                                data.day,
+                              );
                               setState(() {
-                                _startDate = data;
+                                _startDate = picked;
+                                if (_endDate != null &&
+                                    picked.isAfter(_endDate!)) {
+                                  _endDate = DateTime(
+                                    picked.year,
+                                    picked.month,
+                                    picked.day,
+                                    23,
+                                    59,
+                                    59,
+                                  );
+                                }
                               });
                               _getData();
                             },
@@ -180,9 +207,17 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
                             controller: _endDate,
                             label: "Tanggal akhir",
                             minDate: _startDate,
+                            maxDate: _todayEnd,
                             onPressed: (data) {
                               setState(() {
-                                _endDate = data;
+                                _endDate = DateTime(
+                                  data.year,
+                                  data.month,
+                                  data.day,
+                                  23,
+                                  59,
+                                  59,
+                                );
                               });
                               _getData();
                             },
