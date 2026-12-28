@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:sleepypos/app/theme.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:sleepypos/dto/response_dto.dart';
-import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/models/product_model.dart';
-import 'package:sleepypos/widgets/custom_snackbar.dart';
-import 'package:sleepypos/widgets/empty_data_card.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/custom_text_field.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/controllers/product_controller.dart';
-import 'package:sleepypos/widgets/custom_category_filters.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/dto/response_dto.dart';
+import 'package:sleepypos/models/product_model.dart';
+import 'package:sleepypos/models/sale_model.dart';
 import 'package:sleepypos/screens/sale/overview_sale_screen.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/widgets/custom_category_filters.dart';
+import 'package:sleepypos/widgets/custom_snackbar.dart';
+import 'package:sleepypos/widgets/custom_text_field.dart';
+import 'package:sleepypos/widgets/empty_data_card.dart';
 
 class FormSaleScreen extends StatefulWidget {
   final String? id;
@@ -28,7 +28,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     {'value': 'all', 'label': 'Semua', 'total': '0'},
     {'value': 'makanan', 'label': 'Makanan', 'total': '0'},
     {'value': 'minuman', 'label': 'Minuman', 'total': '0'},
-    {'value': 'pack', 'label': 'Paket', 'total': '0'},
+    {'value': 'paket', 'label': 'Paket', 'total': '0'},
   ];
 
   String _selectedCategory = 'all';
@@ -65,7 +65,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     setState(() => _isLoading = true);
 
     try {
-    final ResponseDto productsRes = await SaleController.getProducts(
+      final ResponseDto productsRes = await SaleController.getProducts(
         limit: 100,
       );
       if (!mounted) return;
@@ -205,6 +205,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
       case 'minuman':
         return 'Minuman';
       case 'pack':
+      case 'paket':
         return 'Paket';
       default:
         if (raw.isEmpty) return '-';
@@ -212,7 +213,7 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
     }
   }
 
-    void _addToCart(ProductModel product) {
+  void _addToCart(ProductModel product) {
     final stock = _getProductStock(product);
     final currentQty = _cart[product.id]?.quantity ?? 0;
 
@@ -325,289 +326,273 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
         ),
       ),
       body: SafeArea(
-        child: Stack(
-          children: [
-            RefreshIndicator(
-              onRefresh: _loadInitialData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  16,
-                  20,
-                  _cart.isNotEmpty ? 110 : 24,
+        child: RefreshIndicator(
+          onRefresh: _loadInitialData,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                CustomTextField(
+                  controller: _searchController,
+                  label: "Cari produk",
+                  hintText: "Ketik nama atau kode produk",
+                  keyboardType: TextInputType.text,
+                  onChanged: (_) => setState(_applyFilters),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 16,
+                CustomCategoryFilters(
+                  items: _categoryFilters,
+                  selectedValue: _selectedCategory,
+                  onTap: (value) {
+                    setState(() {
+                      _selectedCategory = value;
+                      _applyFilters();
+                    });
+                  },
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    CustomTextField(
-                      controller: _searchController,
-                      label: "Cari produk",
-                      hintText: "Ketik nama atau kode produk",
-                      keyboardType: TextInputType.text,
-                      onChanged: (_) => setState(_applyFilters),
-                    ),
-                    CustomCategoryFilters(
-                      items: _categoryFilters,
-                      selectedValue: _selectedCategory,
-                      onTap: (value) {
-                        setState(() {
-                          _selectedCategory = value;
-                          _applyFilters();
-                        });
-                      },
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "Produk",
-                          style: TextStyle(
-                            color: AppTheme.blackColor,
-                            fontFamily: 'Inter',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          "${_filteredProducts.length} produk tersedia",
-                          style: const TextStyle(
-                            color: AppTheme.placeholderColor,
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_isLoading)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    else if (_filteredProducts.isEmpty)
-                      EmptyDataCard(message: _emptyMessage)
-                    else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: _filteredProducts.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              mainAxisExtent: 276,
-                            ),
-                        itemBuilder: (context, index) {
-                          final product = _filteredProducts[index];
-                          final qtyInCart = _cart[product.id]?.quantity ?? 0;
-                          final stock = _getProductStock(product);
-                          final imageUrl = ProductController.resolveImageUrl(
-                            product.images,
-                          );
-
-                          return Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: qtyInCart > 0
-                                    ? const Color(0xFFFFBC93)
-                                    : const Color(0xFFECECEC),
-                                width: qtyInCart > 0 ? 1.2 : 1,
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Container(
-                                    width: double.infinity,
-                                    height: 105,
-                                    color: const Color(0xFFF4F4F4),
-                                    child: imageUrl != null
-                                        ? Image.network(
-                                            imageUrl,
-                                            fit: BoxFit.cover,
-                                            errorBuilder: (_, __, ___) =>
-                                                const Center(
-                                                  child: Icon(
-                                                    Icons.inventory_2_outlined,
-                                                    color: AppTheme
-                                                        .placeholderColor,
-                                                    size: 30,
-                                                  ),
-                                                ),
-                                          )
-                                        : const Center(
-                                            child: Icon(
-                                              Icons.inventory_2_outlined,
-                                              color: AppTheme.placeholderColor,
-                                              size: 30,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  "${product.code} • ${_formatCategory(product.category)}",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 10,
-                                    color: AppTheme.placeholderColor,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  product.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.blackColor,
-                                    height: 1.25,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  CurrencyFormat.convertToIdr(product.price),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFA43D00),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "Stok: $stock ${product.unit}",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 10,
-                                    color: stock > 0
-                                        ? AppTheme.placeholderColor
-                                        : AppTheme.dangerColor,
-                                  ),
-                                ),
-                                const Spacer(),
-                                if (qtyInCart == 0)
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 34,
-                                    child: OutlinedButton(
-                                      onPressed: () => _addToCart(product),
-                                      style: OutlinedButton.styleFrom(
-                                        backgroundColor: const Color(
-                                          0xFFFFF0E6,
-                                        ),
-                                        foregroundColor: const Color(
-                                          0xFFA43D00,
-                                        ),
-                                        side: const BorderSide(
-                                          color: Color(0xFFFFBC93),
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        "Tambah",
-                                        style: TextStyle(
-                                          fontFamily: 'Poppins',
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  Container(
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF0E6),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: const Color(0xFFFFBC93),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        InkWell(
-                                          onTap: () =>
-                                              _decrementFromCart(product.id),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: const SizedBox(
-                                            width: 34,
-                                            height: 34,
-                                            child: Icon(
-                                              Icons.remove,
-                                              size: 16,
-                                              color: Color(0xFFA43D00),
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          "$qtyInCart",
-                                          style: const TextStyle(
-                                            fontFamily: 'Poppins',
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFFA43D00),
-                                          ),
-                                        ),
-                                        InkWell(
-                                          onTap: () => _addToCart(product),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: const SizedBox(
-                                            width: 34,
-                                            height: 34,
-                                            child: Icon(
-                                              Icons.add,
-                                              size: 16,
-                                              color: Color(0xFFA43D00),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          );
-                        },
+                    const Text(
+                      "Produk",
+                      style: TextStyle(
+                        color: AppTheme.blackColor,
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    Text(
+                      "${_filteredProducts.length} produk tersedia",
+                      style: const TextStyle(
+                        color: AppTheme.placeholderColor,
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
                   ],
                 ),
-              ),
+                if (_isLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (_filteredProducts.isEmpty)
+                  EmptyDataCard(message: _emptyMessage)
+                else
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _filteredProducts.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: 276,
+                        ),
+                    itemBuilder: (context, index) {
+                      final product = _filteredProducts[index];
+                      final qtyInCart = _cart[product.id]?.quantity ?? 0;
+                      final stock = _getProductStock(product);
+                      final imageUrl = ProductController.resolveImageUrl(
+                        product.images,
+                      );
+
+                      return Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: qtyInCart > 0
+                                ? const Color(0xFFFFBC93)
+                                : const Color(0xFFECECEC),
+                            width: qtyInCart > 0 ? 1.2 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: double.infinity,
+                                height: 105,
+                                color: const Color(0xFFF4F4F4),
+                                child: imageUrl != null
+                                    ? Image.network(
+                                        imageUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Center(
+                                              child: Icon(
+                                                Icons.inventory_2_outlined,
+                                                color: AppTheme
+                                                    .placeholderColor,
+                                                size: 30,
+                                              ),
+                                            ),
+                                      )
+                                    : const Center(
+                                        child: Icon(
+                                          Icons.inventory_2_outlined,
+                                          color: AppTheme.placeholderColor,
+                                          size: 30,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "${product.code} • ${_formatCategory(product.category)}",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 10,
+                                color: AppTheme.placeholderColor,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              product.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.blackColor,
+                                height: 1.25,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              CurrencyFormat.convertToIdr(product.price),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFA43D00),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "Stok: $stock ${product.unit}",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 10,
+                                color: stock > 0
+                                    ? AppTheme.placeholderColor
+                                    : AppTheme.dangerColor,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (qtyInCart == 0)
+                              SizedBox(
+                                width: double.infinity,
+                                height: 34,
+                                child: OutlinedButton(
+                                  onPressed: () => _addToCart(product),
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFFF0E6),
+                                    foregroundColor: const Color(0xFFA43D00),
+                                    side: const BorderSide(
+                                      color: Color(0xFFFFBC93),
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    "Tambah",
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF0E6),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFFFBC93),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    InkWell(
+                                      onTap: () =>
+                                          _decrementFromCart(product.id),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: const SizedBox(
+                                        width: 34,
+                                        height: 34,
+                                        child: Icon(
+                                          Icons.remove,
+                                          size: 16,
+                                          color: Color(0xFFA43D00),
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      "$qtyInCart",
+                                      style: const TextStyle(
+                                        fontFamily: 'Poppins',
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFA43D00),
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () => _addToCart(product),
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: const SizedBox(
+                                        width: 34,
+                                        height: 34,
+                                        child: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: Color(0xFFA43D00),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+              ],
             ),
-            if (_cart.isNotEmpty)
-              Positioned(
-                left: 20,
-                right: 20,
-                bottom: 20,
+          ),
+        ),
+      ),
+      bottomNavigationBar: _cart.isNotEmpty
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Material(
                   color: const Color(0xFF262626),
                   borderRadius: BorderRadius.circular(34),
@@ -681,9 +666,8 @@ class _FormSaleScreenState extends State<FormSaleScreen> {
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
+            )
+          : null,
     );
   }
 }
