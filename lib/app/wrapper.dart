@@ -26,7 +26,6 @@ class MenuItem {
 
 class _WrapperState extends State<Wrapper> {
   bool isSidebarOpen = false;
-  int activeIndex = 1; // Contoh default aktif di "Pengguna" (indeks 1)
 
   final List<MenuItem> menuItems = [
     const MenuItem(
@@ -80,6 +79,8 @@ class _WrapperState extends State<Wrapper> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final sidebarWidth = screenWidth * 0.78; // Lebar sidebar sekitar 78% layar
+    final currentPath = ModalRoute.of(context)?.settings.name;
+    final activeIndex = menuItems.indexWhere((m) => m.path == currentPath);
 
     return Scaffold(
       body: Stack(
@@ -227,10 +228,8 @@ class _WrapperState extends State<Wrapper> {
                             return InkWell(
                               borderRadius: BorderRadius.circular(10),
                               onTap: () {
-                                setState(() {
-                                  activeIndex = index;
-                                  isSidebarOpen = false;
-                                });
+                                setState(() => isSidebarOpen = false);
+                                if (item.path == currentPath) return;
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   item.path,
