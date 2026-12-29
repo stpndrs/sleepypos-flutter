@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/material.dart';
 import 'package:sleepypos/app/theme.dart';
-import 'package:sleepypos/controllers/sale_controller.dart';
 import 'package:sleepypos/dto/response_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
-import 'package:sleepypos/services/currency_format.dart';
-import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
+import 'package:sleepypos/widgets/image_dialog.dart';
 import 'package:sleepypos/widgets/custom_snackbar.dart';
 import 'package:sleepypos/widgets/empty_data_card.dart';
-import 'package:sleepypos/widgets/image_dialog.dart';
+import 'package:sleepypos/services/currency_format.dart';
+import 'package:sleepypos/controllers/sale_controller.dart';
+import 'package:sleepypos/widgets/buttons/custom_filled_button.dart';
 
 class DetailSaleScreen extends StatefulWidget {
   final String? id;
@@ -173,7 +173,14 @@ class _DetailSaleScreenState extends State<DetailSaleScreen> {
       (sum, item) => sum + (int.tryParse(item['quantity']?.toString() ?? '0') ?? 0),
     );
     final int discount = sale.discount ?? 0;
-    final int finalTotal = sale.totalPrice - discount;
+    final int subtotalItems = items.isNotEmpty
+        ? items.fold<int>(
+            0,
+            (sum, item) =>
+                sum +
+                (int.tryParse(item['subtotal']?.toString() ?? '0') ?? 0),
+          )
+        : sale.totalPrice + discount;
     final bool hasProof =
         sale.proofPayment != null && sale.proofPayment!.trim().isNotEmpty;
 
@@ -399,15 +406,17 @@ class _DetailSaleScreenState extends State<DetailSaleScreen> {
                 "Metode pembayaran",
                 _formatPaymentMethod(sale.paymentMethod),
               ),
-              _buildInfoRow("Total", CurrencyFormat.convertToIdr(sale.totalPrice)),
+              _buildInfoRow("Subtotal", CurrencyFormat.convertToIdr(subtotalItems)),
               _buildInfoRow(
                 "Diskon",
-                discount > 0 ? CurrencyFormat.convertToIdr(discount) : "0",
+                discount > 0
+                    ? "- ${CurrencyFormat.convertToIdr(discount)}"
+                    : "Rp 0",
               ),
               const Divider(height: 1, thickness: 1, color: Color(0xFFE8E4E0)),
               _buildInfoRow(
                 "Dibayarkan",
-                CurrencyFormat.convertToIdr(finalTotal < 0 ? 0 : finalTotal),
+                CurrencyFormat.convertToIdr(sale.totalPrice),
                 bold: true,
               ),
               if (hasProof) ...[

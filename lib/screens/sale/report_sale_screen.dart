@@ -44,8 +44,8 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
   List<SaleModel> _allSales = [];
   List<SaleModel> _filteredSales = [];
 
-  int get _totalRevenue => _filteredSales
-      .where((sale) => sale.status.toLowerCase() != 'cancel')
+    int get _totalRevenue => _filteredSales
+      .where((sale) => sale.status.toLowerCase() == 'paid')
       .fold(0, (sum, sale) => sum + sale.totalPrice);
 
   int get _paidCount => _filteredSales
