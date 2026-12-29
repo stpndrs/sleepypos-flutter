@@ -270,14 +270,6 @@ class _ViewSaleScreenState extends State<ViewSaleScreen> {
                     }
                   },
                 ),
-                CustomFilledButton(
-                  label: "Laporan penjualan",
-                  btnWidth: "full",
-                  type: ButtonType.bordered,
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/sales/report');
-                  },
-                ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
