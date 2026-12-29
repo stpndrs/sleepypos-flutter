@@ -105,8 +105,8 @@ class MyApp extends StatelessWidget {
               : DetailPurchaseScreen(purchase: purchase);
         },
         '/report': (context) => const Wrapper(
-          content: ReportPurchaseScreen(),
-          pageTitle: "Laporan Pembelian",
+          content: _ReportTabScreen(),
+          pageTitle: "Laporan",
         ),
         '/products': (context) => const Wrapper(
           content: ViewProductScreen(),
@@ -149,13 +149,86 @@ class MyApp extends StatelessWidget {
           return SingleWrapper(
             content: OverviewSaleScreen(args: args),
             pageTitle: "Ringkasan & Pembayaran",
-            );
-         },
-         '/sales/report': (context) => const SingleWrapper(
+          );
+        },
+        '/sales/report': (context) => const SingleWrapper(
           content: ReportSaleScreen(),
           pageTitle: "Laporan Penjualan",
-        ),      
+        ),
       },
+    );
+  }
+}
+
+class _ReportTabScreen extends StatefulWidget {
+  const _ReportTabScreen();
+
+  @override
+  State<_ReportTabScreen> createState() => _ReportTabScreenState();
+}
+
+class _ReportTabScreenState extends State<_ReportTabScreen> {
+  int _selectedTab = 0;
+
+  Widget _buildTabButton(String label, int index) {
+    final bool isSelected = _selectedTab == index;
+
+    return InkWell(
+      onTap: () => setState(() => _selectedTab = index),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFFFF0E6) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFFFFD4BA)
+                : const Color(0xFFECECEC),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            color: isSelected
+                ? const Color(0xFFA43D00)
+                : const Color(0xFF716C67),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+          child: Row(
+            children: [
+              Expanded(child: _buildTabButton('Laporan Penjualan', 0)),
+              const SizedBox(width: 10),
+              Expanded(child: _buildTabButton('Laporan Pembelian', 1)),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _selectedTab == 0
+              ? const Scrollbar(
+                  thickness: 2,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(20),
+                    child: ReportSaleScreen(),
+                  ),
+                )
+              : const ReportPurchaseScreen(),
+        ),
+      ],
     );
   }
 }

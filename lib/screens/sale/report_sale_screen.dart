@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:sleepypos/app/theme.dart';
 import 'package:sleepypos/dto/response_dto.dart';
 import 'package:sleepypos/models/sale_model.dart';
@@ -44,14 +43,6 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
   List<SaleModel> _allSales = [];
   List<SaleModel> _filteredSales = [];
 
-    int get _totalRevenue => _filteredSales
-      .where((sale) => sale.status.toLowerCase() == 'paid')
-      .fold(0, (sum, sale) => sum + sale.totalPrice);
-
-  int get _paidCount => _filteredSales
-      .where((sale) => sale.status.toLowerCase() == 'paid')
-      .length;
-
   @override
   void initState() {
     super.initState();
@@ -75,6 +66,7 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
     final initial = _startDate ?? DateTime.now();
     return _endDate!.isBefore(initial) ? _todayEnd : _endDate!;
   }
+
   void _applyStatusFilter() {
     if (_selectedStatus == 'all') {
       _filteredSales = List<SaleModel>.from(_allSales);
@@ -102,7 +94,7 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
 
       if (!mounted) return;
 
-            if (response.success && response.data != null) {
+      if (response.success && response.data != null) {
         final List<dynamic> items = response.data!['items'] ?? [];
         final parsedSales = items
             .map((item) => SaleModel.fromJson(item as Map<String, dynamic>))
@@ -122,8 +114,7 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
           _emptyMessage = 'Data laporan penjualan tidak tersedia';
           _isLoading = false;
         });
-      }
-       else {
+      } else {
         setState(() {
           _allSales = [];
           _filteredSales = [];
@@ -143,82 +134,8 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
     }
   }
 
-  Future<void> _handleExport(String format) async {
-    final uri = SaleController.buildExportUrl(
-      format: format,
-      search: _searchController.text.trim(),
-      startDate: _startDate,
-      endDate: _endDate,
-    );
-
-    await Clipboard.setData(ClipboardData(text: uri.toString()));
-    if (!mounted) return;
-
-    final formatLabel = format.toUpperCase() == 'XLSX' ? 'Excel (.xlsx)' : 'PDF (.pdf)';
-
-    await showDialog<void>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          title: Text(
-            'Export $formatLabel',
-            style: const TextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.blackColor,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Link unduhan laporan sudah disalin ke clipboard. Tempel di browser untuk mengunduh file:',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  color: AppTheme.placeholderColor,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F4F4),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE8E4E0)),
-                ),
-                child: SelectableText(
-                  uri.toString(),
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 11,
-                    color: AppTheme.blackColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: uri.toString()));
-                Navigator.pop(context);
-                CustomSnackbar.success(context, 'Link export disalin');
-              },
-              child: const Text('Salin ulang'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Tutup'),
-            ),
-          ],
-        );
-      },
-    );
+  void _export(String format) {
+    CustomSnackbar.info(context, 'Export $format belum tersedia');
   }
 
   String _formatDate(String rawDate) {
@@ -262,13 +179,12 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 16,
       children: [
-        // Filter rentang tanggal
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Row(
               children: [
-                                Expanded(
+                Expanded(
                   child: CustomDatePicker(
                     controller: _startDate,
                     label: "Tanggal awal",
@@ -338,8 +254,6 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
               ),
           ],
         ),
-
-        // Cari transaksi
         CustomTextField(
           controller: _searchController,
           label: "Cari transaksi",
@@ -347,8 +261,6 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
           keyboardType: TextInputType.text,
           onChanged: _onSearchChanged,
         ),
-
-        // Filter status
         CustomDropdownMenuItem(
           label: "Status transaksi",
           hintText: "Pilih status",
@@ -363,104 +275,35 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
             }
           },
         ),
-
-        // Ringkasan laporan
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF8F3),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFFD4BA)),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Total pendapatan",
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: AppTheme.placeholderColor,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    CurrencyFormat.convertToIdr(_totalRevenue),
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFA43D00),
-                    ),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    "Transaksi selesai",
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      color: AppTheme.placeholderColor,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "$_paidCount / ${_filteredSales.length}",
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.blackColor,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
-        // Tombol Export Excel & PDF
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
+              flex: 5,
               child: CustomFilledButton(
-                label: "Export Excel",
-                btnWidth: "full",
-                type: ButtonType.bordered,
-                color: ButtonColor.success,
-                onPressed: () => _handleExport('xlsx'),
+                label: 'Export Excel',
+                onPressed: () => _export('Excel'),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
+              flex: 5,
               child: CustomFilledButton(
-                label: "Export PDF",
-                btnWidth: "full",
-                type: ButtonType.bordered,
-                color: ButtonColor.danger,
-                onPressed: () => _handleExport('pdf'),
+                label: 'Export PDF',
+                onPressed: () => _export('PDF'),
               ),
             ),
           ],
         ),
-
-        // Header daftar laporan
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              "Laporan transaksi",
+              "Hasil laporan",
               style: TextStyle(
                 color: AppTheme.blackColor,
-                fontFamily: 'Inter',
-                fontSize: 14,
+                fontFamily: 'Sora',
+                fontSize: 15,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -470,7 +313,7 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
                   "${_filteredSales.length} transaksi",
                   style: const TextStyle(
                     color: AppTheme.placeholderColor,
-                    fontFamily: 'Inter',
+                    fontFamily: 'Sora',
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
                   ),
@@ -492,8 +335,6 @@ class _ReportSaleScreenState extends State<ReportSaleScreen> {
             ),
           ],
         ),
-
-        // Daftar laporan
         if (_isLoading)
           const Center(
             child: Padding(
